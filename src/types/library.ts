@@ -139,6 +139,8 @@ export interface ReadingLocation {
   mode: ReadingLocationMode;
   progressPercent: number;
   precision: ReadingLocationPrecision;
+  /** 保留 Android 原始定位，用于同步回到 Android 时精确恢复。 */
+  androidLocation?: Record<string, unknown>;
   scroll?: {
     scrollTop: number;
     scrollHeight: number;
@@ -148,10 +150,12 @@ export interface ReadingLocation {
     charOffset?: number;
     chapterRef?: string;
     headingPath?: string[];
+    fractionInChapter?: number;
     anchorText?: string;
   };
   epub?: {
     cfi?: string;
+    anchorText?: string;
     href?: string;
     spineIndex?: number;
     chapterRef?: string;

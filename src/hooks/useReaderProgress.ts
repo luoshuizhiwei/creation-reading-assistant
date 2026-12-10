@@ -9,7 +9,7 @@ import { computeScrollLocation } from "@/utils/reading-progress";
 export function buildScrollLocation(
   scroller: HTMLDivElement | null,
   book = useLibraryStore.getState().activeBook,
-  textAnchor?: { chapterRef?: string; headingPath?: string[]; charOffset?: number }
+  textAnchor?: ReadingLocation["text"]
 ): ReadingLocation | undefined {
   if (!book || !scroller) return undefined;
   return computeScrollLocation(scroller, book, textAnchor);
@@ -17,7 +17,7 @@ export function buildScrollLocation(
 
 export function useReaderProgress(
   scrollerRef: RefObject<HTMLDivElement>,
-  getTextAnchor?: () => { chapterRef?: string; headingPath?: string[]; charOffset?: number } | undefined
+  getTextAnchor?: () => ReadingLocation["text"]
 ) {
   const activeBook = useLibraryStore((state) => state.activeBook);
   const setProgress = useLibraryStore((state) => state.setProgress);

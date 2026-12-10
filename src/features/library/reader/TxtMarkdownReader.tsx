@@ -414,21 +414,28 @@ export function TxtMarkdownReader(props?: TxtMarkdownReaderProps) {
     const loc = progress?.currentLocation;
     if (!loc || didRestoreScrollRef.current) return;
     const savedScrollTop = loc.scroll?.scrollTop;
-    if (!loc.text?.chapterRef && typeof savedScrollTop !== "number") return;
+    if (!loc.text && typeof savedScrollTop !== "number") return;
     didRestoreScrollRef.current = true;
     const tryRestore = (attempt: number) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
-      const needsSpans = Boolean(loc.text?.chapterRef) && tocEntriesRef.current.length > 0;
+      const heading = loc.text?.headingPath?.at(-1);
+      const needsSpans = Boolean(loc.text?.chapterRef || heading) && tocEntriesRef.current.length > 0;
       const spans = needsSpans ? ensureSpansRef.current() : [];
       if (needsSpans && spans.length === 0) {
         if (attempt < 25) restoreTimerRef.current = window.setTimeout(() => tryRestore(attempt + 1), 100);
         return;
       }
-      const anchorTarget = loc.text
-        ? computeAnchorScrollTop(spans, loc.text, scroller.scrollHeight, scroller.clientHeight, contentLengthRef.current)
+      const matches = heading ? spans.filter((span) => span.title.trim() === heading.trim()) : [];
+      const anchor = loc.text && {
+        ...loc.text,
+        chapterRef: loc.text.chapterRef ?? (matches.length === 1 ? matches[0].id : undefined)
+      };
+      const anchorTarget = anchor
+        ? computeAnchorScrollTop(spans, anchor, scroller.scrollHeight, scroller.clientHeight, contentLengthRef.current)
         : undefined;
-      const target = anchorTarget ?? savedScrollTop;
+      const target = anchorTarget ?? savedScrollTop ??
+        Math.round(loc.progressPercent * Math.max(0, scroller.scrollHeight - scroller.clientHeight));
       if (typeof target === "number") scroller.scrollTop = target;
       window.requestAnimationFrame(() => updateCurrentAnchor());
     };

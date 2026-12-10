@@ -276,6 +276,10 @@ export function EpubReaderPage() {
         if (currentLocation) value = currentLocation;
       }
       const nextLocation = locationFromEpub(bookRef.current, book, value, locationRef.current);
+      const rendition = renditionRef.current;
+      if (rendition && nextLocation.epub?.cfi) {
+        nextLocation.epub.anchorText = quoteAtEpubCfi(rendition, nextLocation.epub.cfi);
+      }
       if (!canSaveProgressRef.current) {
         pendingInitialLocationRef.current = nextLocation;
         return;
@@ -441,7 +445,9 @@ export function EpubReaderPage() {
       const commitDisplayedLocation = async (expectedHref?: string) => {
         const displayedLocation = await getDisplayedEpubLocation(rendition);
         if (displayedLocation && locationRef.current) {
-          pendingInitialLocationRef.current = locationFromEpub(book, activeBook, displayedLocation, locationRef.current);
+          const location = locationFromEpub(book, activeBook, displayedLocation, locationRef.current);
+          if (location.epub?.cfi) location.epub.anchorText = quoteAtEpubCfi(rendition, location.epub.cfi);
+          pendingInitialLocationRef.current = location;
         }
         if (!hrefMatchesLocation(pendingInitialLocationRef.current, expectedHref)) return false;
         if (pendingInitialLocationRef.current) {
@@ -458,14 +464,23 @@ export function EpubReaderPage() {
         if (cancelled) return;
         // Load annotations for this book
         loadAnnotations(activeBook.id);
-        const restoreTarget = initialTargetHref || restoreHref || restoreCfi || undefined;
-        const expectedHref = initialTargetHref || restoreHref;
+        const matchedHref = restoreHref ? book.spine.get(restoreHref)?.href : undefined;
+        const indexedHref = typeof savedEpubLocation?.spineIndex === "number"
+          ? book.spine.get(savedEpubLocation.spineIndex)?.href
+          : undefined;
+        const fallbackHref = matchedHref || indexedHref || restoreHref;
+        const syncedCfi = !initialTargetHref && !restoreCfi && savedEpubLocation?.anchorText
+          ? await cfiForSyncedQuote(book, fallbackHref, savedEpubLocation.anchorText).catch(() => undefined)
+          : undefined;
+        if (cancelled) return;
+        const restoreTarget = initialTargetHref || restoreCfi || syncedCfi || fallbackHref || undefined;
+        const expectedHref = initialTargetHref || fallbackHref;
         const result = await displayWithTimeout(rendition, restoreTarget);
         let committed = await commitDisplayedLocation(expectedHref);
-        if (!cancelled && !initialTargetHref && restoreHref && restoreTarget !== restoreHref && (!committed || result === "timeout")) {
+        if (!cancelled && !initialTargetHref && fallbackHref && restoreTarget !== fallbackHref && (!committed || result === "timeout")) {
           pendingInitialLocationRef.current = undefined;
-          await displayWithTimeout(rendition, restoreHref);
-          committed = await commitDisplayedLocation(restoreHref);
+          await displayWithTimeout(rendition, fallbackHref);
+          committed = await commitDisplayedLocation(fallbackHref);
         }
         if (!committed && !restoreTarget) {
           await commitDisplayedLocation(undefined);
@@ -841,3 +856,4 @@ export function EpubReaderPage() {
     </div>
   );
 }
+import { cfiForSyncedQuote, quoteAtEpubCfi } from "./epub-reader/sync-anchor";
