@@ -94,6 +94,9 @@ describe("全局卡库回收站焦点交接（BD-197）", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "回收站 2" })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "回收站 2" }));
 
+    // 等待 Dialog 的开帧焦点就位，再模拟键盘用户聚焦恢复操作。
+    const close = screen.getByRole("button", { name: "关闭" });
+    await waitFor(() => expect(document.activeElement).toBe(close));
     const first = await screen.findByRole("button", { name: "恢复：旧城地图" });
     const second = screen.getByRole("button", { name: "恢复：灯塔管理员" });
     first.focus();

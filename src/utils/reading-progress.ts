@@ -27,7 +27,7 @@ export interface BookIdentity {
 export function computeScrollLocation(
   metrics: ScrollMetrics | null | undefined,
   book: BookIdentity | null | undefined,
-  textAnchor?: { chapterRef?: string; headingPath?: string[]; charOffset?: number }
+  textAnchor?: ReadingLocation["text"]
 ): ReadingLocation | undefined {
   if (!book || !metrics) return undefined;
   const maxScroll = Math.max(1, metrics.scrollHeight - metrics.clientHeight);
@@ -44,11 +44,7 @@ export function computeScrollLocation(
     },
     ...(textAnchor
       ? {
-          text: {
-            charOffset: textAnchor.charOffset,
-            chapterRef: textAnchor.chapterRef,
-            headingPath: textAnchor.headingPath
-          }
+          text: textAnchor
         }
       : {}),
     sourceVersion: {

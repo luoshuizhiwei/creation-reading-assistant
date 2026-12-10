@@ -8,7 +8,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { createReadStream } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -276,7 +276,22 @@ export function mergeLibraryBooksById(currentItems: LibraryBook[], incomingEnvel
   const byId = new Map(currentItems.map((item) => [item.id, item]));
   let applied = 0;
   for (const envelope of incomingEnvelopes) {
-    const incoming = normalizeLibraryBook(envelope.payload);
+    if (!isRecord(envelope.payload) || !optionalString(envelope.id)) continue;
+    const current = byId.get(envelope.id);
+    const incoming = normalizeLibraryBook({
+      ...current,
+      ...envelope.payload,
+      id: envelope.id,
+      filePath: current?.filePath ?? managedSyncBookPath(envelope.id, normalizeBookFormat(envelope.payload.format)),
+      originalPath: current?.originalPath,
+      originalFilePath: current?.originalFilePath,
+      coverPath: current?.coverPath,
+      contentHash: current?.contentHash ?? envelope.payload.contentHash,
+      revision: envelope.revision,
+      deviceId: envelope.deviceId,
+      updatedAt: envelope.updatedAt,
+      deletedAt: envelope.deletedAt
+    });
     if (!incoming) continue;
     byId.set(incoming.id, mergeByUpdatedAt(byId.get(incoming.id), incoming));
     applied += 1;
@@ -284,14 +299,31 @@ export function mergeLibraryBooksById(currentItems: LibraryBook[], incomingEnvel
   return { items: [...byId.values()], applied };
 }
 
+function managedSyncBookPath(bookId: string, format: LibraryBook["format"]): string {
+  const digest = crypto.createHash("sha256").update(bookId).digest("hex");
+  return path.join(appLibraryFilesRoot(), `sync-${digest}.${format}`);
+}
+
 export function mergeReadingProgressByBookId(
   currentItems: ReadingProgress[],
-  incomingEnvelopes: Array<SyncEnvelope<ReadingProgress>>
+  incomingEnvelopes: Array<SyncEnvelope<ReadingProgress>>,
+  books: ReadonlyMap<string, LibraryBook>
 ): { items: ReadingProgress[]; applied: number } {
   const byId = new Map(currentItems.map((item) => [item.bookId, item]));
   let applied = 0;
   for (const envelope of incomingEnvelopes) {
-    const incoming = normalizeProgressItem(envelope.payload);
+    const book = books.get(envelope.id);
+    if (!book || !isRecord(envelope.payload)) continue;
+    const incoming = normalizeProgressItem({
+      ...envelope.payload,
+      bookId: book.id,
+      filePath: book.filePath,
+      format: book.format,
+      revision: envelope.revision,
+      deviceId: envelope.deviceId,
+      updatedAt: envelope.updatedAt,
+      deletedAt: envelope.deletedAt
+    });
     if (!incoming) continue;
     byId.set(incoming.bookId, mergeByUpdatedAt(byId.get(incoming.bookId), incoming));
     applied += 1;
@@ -301,12 +333,24 @@ export function mergeReadingProgressByBookId(
 
 export function mergeReadingSessionsById(
   currentItems: ReadingSession[],
-  incomingEnvelopes: Array<SyncEnvelope<ReadingSession>>
+  incomingEnvelopes: Array<SyncEnvelope<ReadingSession>>,
+  books: ReadonlyMap<string, LibraryBook>
 ): { items: ReadingSession[]; applied: number } {
   const byId = new Map(currentItems.map((item) => [item.id, item]));
   let applied = 0;
   for (const envelope of incomingEnvelopes) {
-    const incoming = normalizeSessionItem(envelope.payload);
+    const book = isRecord(envelope.payload) ? books.get(envelope.payload.bookId) : undefined;
+    if (!book) continue;
+    const incoming = normalizeSessionItem({
+      ...envelope.payload,
+      id: envelope.id,
+      filePath: book.filePath,
+      format: book.format,
+      revision: envelope.revision,
+      deviceId: envelope.deviceId,
+      updatedAt: envelope.updatedAt,
+      deletedAt: envelope.deletedAt
+    });
     if (!incoming) continue;
     byId.set(incoming.id, mergeByUpdatedAt(byId.get(incoming.id), incoming));
     applied += 1;
@@ -327,11 +371,12 @@ export async function applySyncPush(payload: SyncPushPayload): Promise<SyncPushR
 
   const bookMerge = mergeLibraryBooksById(await readLibraryIndex({ includeDeleted: true }), incomingBooks);
   if (incomingBooks.length > 0) await writeLibraryIndex(bookMerge.items);
+  const booksById = new Map(bookMerge.items.map((book) => [book.id, book]));
 
-  const progressMerge = mergeReadingProgressByBookId(await readProgressList({ includeDeleted: true }), incomingProgress);
+  const progressMerge = mergeReadingProgressByBookId(await readProgressList({ includeDeleted: true }), incomingProgress, booksById);
   if (incomingProgress.length > 0) await writeProgressList(progressMerge.items);
 
-  const sessionMerge = mergeReadingSessionsById(await readSessionList({ includeDeleted: true }), incomingSessions);
+  const sessionMerge = mergeReadingSessionsById(await readSessionList({ includeDeleted: true }), incomingSessions, booksById);
   if (incomingSessions.length > 0) await writeSessionList(sessionMerge.items);
 
   await syncAllProgressTotals();
@@ -342,7 +387,7 @@ export async function applySyncPush(payload: SyncPushPayload): Promise<SyncPushR
   const finalProgress = await readProgressList();
   const incomingProgressMap = new Map(
     incomingProgress
-      .map((env) => normalizeProgressItem(env.payload))
+      .map((env) => normalizeProgressItem({ ...env.payload, bookId: env.id, filePath: booksById.get(env.id)?.filePath }))
       .filter((p): p is ReadingProgress => p !== null)
       .map((p) => [p.bookId, p])
   );
@@ -588,12 +633,20 @@ export async function writeUploadedBookFile(book: LibraryBook, request: Incoming
   const rawOriginalFileName = requestHeaderString(request, "X-Original-File-Name");
   const originalFileName = rawOriginalFileName ? decodeURIComponent(rawOriginalFileName) : book.originalFileName ?? `${book.id}.${book.format}`;
   const format = normalizeBookFormat(book.format, originalFileName);
-  const targetPath = path.join(appLibraryFilesRoot(), `${book.id}.${format}`);
+  const targetPath = managedSyncBookPath(book.id, format);
   await ensureDir(appLibraryFilesRoot());
   const fileBuffer = await readRequestBuffer(request);
-  await writeFile(targetPath, fileBuffer);
-  const info = await stat(targetPath);
   const hash = crypto.createHash("sha256").update(fileBuffer).digest("hex");
+  if (book.contentHash && book.contentHash.toLowerCase() !== hash) {
+    throw new Error("上传正文校验失败：文件哈希与书籍元数据不一致。");
+  }
+  const temporaryPath = `${targetPath}.${crypto.randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryPath, fileBuffer, { flag: "wx" });
+    await rename(temporaryPath, targetPath);
+  } finally {
+    await rm(temporaryPath, { force: true });
+  }
   return {
     ...book,
     filePath: targetPath,
@@ -601,7 +654,7 @@ export async function writeUploadedBookFile(book: LibraryBook, request: Incoming
     originalFilePath: book.originalFilePath ?? originalFileName,
     originalPath: book.originalPath ?? originalFileName,
     format,
-    size: info.size,
+    size: fileBuffer.length,
     contentHash: hash,
     updatedAt: now(),
     revision: book.revision + 1,

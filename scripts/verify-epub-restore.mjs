@@ -24,13 +24,13 @@ const requiredSnippets = [
   [reader, "displayWithTimeout", "EPUB reader should not let initial rendition.display hang forever."],
   [reader, "void book.locations.generate(1600)", "EPUB location generation should not block initial rendering."],
   [reader, "restoreHref", "EPUB restore should fall back to the saved href when CFI restore is unreliable."],
-  [reader, "initialTargetHref || restoreHref || restoreCfi", "EPUB restore should prefer saved href before CFI for real-world EPUB compatibility."],
+  [reader, "initialTargetHref || restoreCfi || syncedCfi || fallbackHref", "EPUB restore should prefer an explicit jump, then the precise CFI, then a chapter fallback."],
   [reader, "fallback.progressPercent > 0", "EPUB restore should not overwrite a known chapter progress with a zero percentage while locations are still generating."],
   [reader, "cfiProgressPercent === 0", "EPUB restore should not overwrite a known chapter progress when percentageFromCfi returns zero before location generation finishes."],
   [reader, "canSaveProgressRef.current = false", "EPUB reader should block progress writes during initial restore."],
   [reader, "pendingInitialLocationRef", "EPUB reader should quarantine initial relocated events before saving."],
   [reader, "hrefMatchesLocation", "EPUB reader should verify restored locations against the expected href."],
-  [reader, "restoreTarget !== restoreHref", "EPUB reader should only retry href fallback when CFI was the first target."],
+  [reader, "restoreTarget !== fallbackHref && (!committed || result === \"timeout\")", "EPUB reader should retry the chapter only when the precise restore fails."],
   [betaCheck, "npm run verify:epub-restore", "verify:beta must include npm run verify:epub-restore."]
 ];
 

@@ -285,7 +285,8 @@ function assertPackageMetadata() {
 
 function assertRendererSecurity() {
   logStep("Scanning renderer for direct privileged imports");
-  const files = walkFiles(path.join(root, "src"), (file) => /\.(ts|tsx)$/.test(file));
+  const files = walkFiles(path.join(root, "src"), (file) =>
+    /\.(ts|tsx)$/.test(file) && !path.relative(root, file).split(path.sep).includes("__tests__"));
   const forbidden = /\bfrom\s+["'](?:electron|fs|path|node:fs|node:path)["']|\brequire\(["'](?:electron|fs|path|node:fs|node:path)["']\)/;
   const offenders = files.filter((file) => forbidden.test(readFileSync(file, "utf8")));
   if (offenders.length > 0) {

@@ -114,6 +114,7 @@ export function normalizeLocation(value: unknown, fallbackFormat: BookFormat): R
     precision: value.precision === "exact" ? "exact" : "estimated",
     updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : now()
   };
+  if (isRecord(value.androidLocation)) location.androidLocation = value.androidLocation;
   if (isRecord(value.scroll)) {
     location.scroll = {
       scrollTop: typeof value.scroll.scrollTop === "number" ? Math.max(0, value.scroll.scrollTop) : 0,
@@ -126,12 +127,14 @@ export function normalizeLocation(value: unknown, fallbackFormat: BookFormat): R
       charOffset: typeof value.text.charOffset === "number" ? Math.max(0, value.text.charOffset) : undefined,
       chapterRef: optionalString(value.text.chapterRef),
       headingPath: Array.isArray(value.text.headingPath) ? value.text.headingPath.filter((item): item is string => typeof item === "string") : undefined,
+      ...(typeof value.text.fractionInChapter === "number" ? { fractionInChapter: clamp01(value.text.fractionInChapter) } : {}),
       anchorText: optionalString(value.text.anchorText)
     };
   }
   if (isRecord(value.epub)) {
     location.epub = {
       cfi: optionalString(value.epub.cfi),
+      anchorText: optionalString(value.epub.anchorText)?.slice(0, 48),
       href: optionalString(value.epub.href),
       spineIndex: typeof value.epub.spineIndex === "number" ? Math.max(0, value.epub.spineIndex) : undefined,
       chapterRef: optionalString(value.epub.chapterRef)
