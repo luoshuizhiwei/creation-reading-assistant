@@ -45,11 +45,10 @@ for (const file of [
 assertIncludes(".gitignore", "release*/", "Generated desktop release directories must stay out of Git.");
 assertIncludes(".gitignore", "mobile-release/", "Generated mobile APK directory must stay out of Git.");
 assertIncludes(".gitignore", ".github-release/", "Local release staging directory must stay out of Git.");
-// mobile/ is deleted; native android/ signing file guards apply until P0-A3
-// restores Android Release (no keystore.properties signing config exists yet).
+// Keep signing files out of the retained Android source tree.
 assertIncludes("android/.gitignore", "*.jks", "Android keystores must stay out of Git.");
 
-// --- Release workflow guards (desktop-only until P0-A3) ---
+// --- Release workflow guards ---
 const workflow = read(".github/workflows/release.yml");
 for (const required of [
   "PUBLIC_RELEASE_TOKEN",
@@ -63,10 +62,7 @@ for (const required of [
 if (workflow.includes("assembleDebug") || workflow.includes("mobile-debug.apk")) {
   fail("Release workflow must not publish a Debug APK.");
 }
-// P0-A3 TODO: the workflow must document that native android/ Release is pending.
-if (!workflow.includes("P0-A3")) {
-  fail("Release workflow must reference P0-A3 TODO for native Android Release migration.");
-}
+assertIncludes(".github/workflows/release.yml", "creation-reading-assistant-android", "Release workflow must point to the standalone Android repository.");
 
 const offlineBuilder = read("scripts/dist-beta-offline.mjs");
 if (!offlineBuilder.includes('"--publish"') || !offlineBuilder.includes('"never"')) {
@@ -93,4 +89,4 @@ for (const file of ["CHANGELOG.md", "docs/GITHUB_RELEASE_PROCESS.md", "archives/
   if (/gh[opusr]_[A-Za-z0-9]{20,}/.test(content)) fail(`${file} appears to contain a GitHub token.`);
 }
 
-console.log(`[verify-release-readiness] v${rootPackage.version} desktop release and GPL license-tracking guards verified. Native Android Release pending P0-A3.`);
+console.log(`[verify-release-readiness] v${rootPackage.version} desktop release and GPL license-tracking guards verified. Android releases use the standalone repository.`);

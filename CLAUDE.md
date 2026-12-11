@@ -4,10 +4,10 @@
 
 ## 产品目标与范围
 
-仓库有两条活跃且运行时隔离的产品线，任务开始时先按路径确定归属，禁止顺手跨线修改：
+桌面端与 Android 分仓维护，任务开始时先按仓库和路径确定归属。
 
 - `src/`、`electron/`：Electron 桌面创作工作台，主线是项目、正文写作、结构化创作资料与本地资料阅读。
-- `android/`：独立原生 Android 阅读端，主线是中文阅读体验、流畅度和本地创作辅助。
+- 原生 Android 阅读端在 [独立 Android 仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android) 维护，本仓 `android/` 保留拆仓前源码。
 - `archives/frozen-mobile/`：已删除 Capacitor 产品线的只读历史存档，不接受功能修改。
 
 Android 任务的优先级仍是阅读体验与流畅度优先，再参考 `docs/research/legado-with-md3-analysis.md` 补齐能力。两端都坚持本地优先；不做登录、云服务或自建服务器。
@@ -48,9 +48,7 @@ Android 任务的优先级仍是阅读体验与流畅度优先，再参考 `docs
 
 - Readium：分页锁在 WebView 里，与纯原生冲突
 - `archives/frozen-mobile/legado-reader-core`：其 `ZhLayout` 在仓库里是死代码，接进来拿不到中文排版
-- **许可证不再是约束**：用户确认本应用仅自用、不外传，GPL 义务只在分发时触发。
-  因此可以直接参考并改写上游 legado 的算法，不必"只读规格从零重写"。
-  （若将来要分发，需补回来源说明与 GPL 材料。）
+- Android 已公开发行。保留 Legado 等上游来源、修改说明及许可证，按 [GitHub 发布流程](docs/GITHUB_RELEASE_PROCESS.md) 随 APK 提供完整对应源码。
 
 ## 验证方式
 

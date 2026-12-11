@@ -1,8 +1,8 @@
 # 文档索引
 
-更新日期：2026-11-27
+更新日期：2026-12-11
 
-本仓库包含桌面端、独立原生 Android（当前移动端主线 `android/`）。旧 Capacitor `mobile/` 产品线已于 2026-07-30 删除，其许可证与上游存档见 `archives/frozen-mobile/`；历史文档里提到的 `mobile/` 是指该已删除产品线，不能当作当前 `android/` 的实现依据。
+本仓库维护桌面端并保留拆仓前的 `android/` 源码快照。原生 Android 的开发与发布以 [独立仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android) 为准。旧 Capacitor `mobile/` 产品线的许可证与上游存档见 `archives/frozen-mobile/`。
 
 ## 当前执行依据
 
@@ -10,6 +10,7 @@
 |---|---|
 | [`../AGENTS.md`](../AGENTS.md) | 产品线边界、构建命令和真机验证约束 |
 | [`handoff/current.md`](handoff/current.md) | 当前 Agent 单一交接入口：活动主线、工作区边界、下一步、验证命令与 desktop 停放项 |
+| [`GITHUB_RELEASE_PROCESS.md`](GITHUB_RELEASE_PROCESS.md) | 两端发布入口、Android 通用包与覆盖升级条件 |
 | [`plans/2026-09-12-android-library-folder-smart-recognition-roadmap.md`](plans/2026-09-12-android-library-folder-smart-recognition-roadmap.md) | android/native 应用内书籍目录路线（第 1–3 组已接线并真机验收 PASS；第 4 组阅读器优化未启动）；含 R3 产品决定与拒绝项清单 |
 | [`plans/2026-09-13-android-wip-integration-plan.md`](plans/2026-09-13-android-wip-integration-plan.md) | Android/native 当前未提交 WIP 的分组、共享 seam、集成顺序和提交前证据要求；切片 1 已审阅待拆分提交、切片 3/4 已收口待审、切片 5 调用图已审计 |
 | [`plans/2026-09-13-android-r3-slice1-integration-manifest.md`](plans/2026-09-13-android-r3-slice1-integration-manifest.md) | Android/native 切片 1（R3 来源目录与索引）的文件边界、共享 Room migration 约束、审阅结论和定向验证记录 |

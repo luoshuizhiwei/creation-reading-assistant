@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓库包含两个活跃产品线（桌面端 Electron 与原生 Android `android/`），源码边界清晰，不共享运行时代码。旧 Capacitor `mobile/` 产品线已删除，历史存档见 `archives/frozen-mobile/`。
+本仓库维护 Electron 桌面端，保留拆仓前的原生 Android `android/` 源码快照。Android 的活动源码和构建规则见 [独立 Android 仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android)。旧 Capacitor 存档见 `archives/frozen-mobile/`。
 
 ## 桌面端 (Electron)
 
@@ -42,15 +42,15 @@ npm run dist           # 构建 + 打包安装程序
 
 ---
 
-## 移动端 — 独立原生 Android（当前主线）
+## 移动端 — 独立原生 Android
 
 | 维度 | 说明 |
 |------|------|
-| 源码目录 | `android/`（Kotlin + Jetpack Compose + Room） |
-| 构建体系 | Gradle（`android/gradlew`），不依赖 Capacitor 或 WebView |
-| 命令目录 | `android/` |
+| 源码目录 | 独立 Android 仓库，本仓 `android/` 保留历史源码 |
+| 构建体系 | 原生 Kotlin + Jetpack Compose + Room，Gradle Wrapper |
+| 命令目录 | 独立 Android 仓库根目录 |
 
-### 命令（在 `android/` 目录执行）
+### 命令（在独立 Android 仓库根目录执行）
 
 ```bash
 ./gradlew :app:testDebugUnitTest     # JVM 单元测试
@@ -63,11 +63,11 @@ npm run dist           # 构建 + 打包安装程序
 
 ## 移动端 — Capacitor（已删除，历史存档于 `archives/frozen-mobile/`）
 
-`mobile/` 旧 Capacitor 产品线已于 2026-07-30 彻底删除（P0-A2 冻结后的收尾），当前移动端主线为 `android/`：
+`mobile/` 旧 Capacitor 产品线已于 2026-07-30 彻底删除（P0-A2 冻结后的收尾）：
 
 - **代码已删除**，仅保留许可证与上游归属存档于 `archives/frozen-mobile/`（`LICENSE`、`NOTICE.md`、`THIRD_PARTY_NOTICES.md`、`legado-reader-core/` 及本说明 `FROZEN.md`）。
 - `android/` 不依赖 `mobile/` 的任何运行时代码，删除 `mobile/` 不影响 `android/` 构建与运行。
-- 旧 `mobile/android` Release APK 的构建与上传已在 CI/Release 工作流中退役；原生 `android/` Release 迁移属于后续 **P0-A3**。
+- 旧 `mobile/android` Release APK 的构建与上传已退役。正式 Android 包从独立仓构建，华为和 Redmi 使用同一份通用包。见 [GitHub 发布流程](docs/GITHUB_RELEASE_PROCESS.md)。
 - 详见 [`archives/frozen-mobile/FROZEN.md`](archives/frozen-mobile/FROZEN.md)。
 
 ---
@@ -77,7 +77,7 @@ npm run dist           # 构建 + 打包安装程序
 | 改动涉及 | 归属 |
 |-----------|------|
 | `src/**`、`electron/**`、根 `package.json` 的 `dependencies`/`devDependencies`、`electron.vite.config.ts` | 桌面端 |
-| `android/**` | 移动端 — 独立原生（当前主线） |
+| `android/**` | 本仓的原生 Android 历史快照，移动端开发入口在独立仓库 |
 | `docs/**` | 共享文档，不属于任一端的运行时 |
 
 ## 共享工作区与并行 Agent
@@ -105,3 +105,15 @@ npm run dist           # 构建 + 打包安装程序
 - 每次先运行 `adb devices` 核对当前设备，再对所有设备命令使用 `adb -s <serial>`。
 - 长时间测试可临时启用 `stay_on_while_plugged_in`，但结束时必须恢复测试前的值。
 - 测试报告、TODO、截图说明和交接记录只写"测试 EPUB""测试 TXT"等中性名称，不记录真实测试书名；这不授权修改设备上的书籍数据。
+
+### 安装前置与失败处置
+
+- 移动端隔离装机以 [独立 Android 仓库的工作约定](https://github.com/luoshuizhiwei/creation-reading-assistant-android/blob/main/AGENTS.md) 为入口。MIUI 弹出「USB 安装提示」时，使用独立仓脚本的确认流程。安装失败后先检查目标包和安装前基线，核实状态再决定是否重试。
+- 若目标包确实已消失，从已核验的备份恢复阅读记录和笔记。重新导入书源可恢复书籍条目，阅读进度、笔记与高亮须从记录备份恢复。
+
+### 界面验收中的截图审阅
+
+- 每轮涉及界面的验收，执行者在核对功能结果后，主动打开当前候选版本的截图或录屏并检查画面。先看页面整体是否协调，再查看本轮涉及的文字层级、排版、间距、卡片、按钮、设置行、二级页和弹层，留意遮挡、裁切和操作入口是否难找。
+- 在同一份验收总结里汇报功能结果和视觉观察。指出涉及的页面、状态与证据路径，说明哪些是已确认的缺陷、哪些是可选的改进。功能通过时也要主动提出看得见的问题和建议。缺少当前版本的截图时，标明对应视觉场景未核验。
+- 验收汇报先给一句结论，再单列「重点建议与改进」，用粗体标出最优先项，并按使用影响排列。每项写清问题、影响和建议；有需要时标为「优先修」「后续优化」或「待验证」。
+- 委派 DSH 等执行界面验收时，把截图审阅及汇报要求放进同一份验收清单。收尾时抽查关键截图及有疑点的画面。复用版本和场景仍匹配的证据，仅对本轮受影响或缺证据的场景补拍。

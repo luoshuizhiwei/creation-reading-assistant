@@ -2,6 +2,8 @@
 
 创作阅读助手是一套本地优先的创作与阅读应用。本仓维护 Electron 桌面创作工作台。原生 Android 的现行源码与 CI 位于 [独立 Android 仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android)。Windows 与 Android 的安装包从 [公开下载仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases)分版本领取。
 
+华为、Redmi 等兼容 Android 设备使用同一份正式 APK。通用包的覆盖升级条件见 [GitHub 发布流程](docs/GITHUB_RELEASE_PROCESS.md)。
+
 ## 产品线
 
 | 产品线 | 目录 | 当前定位 |
@@ -44,7 +46,7 @@ npm run verify:beta -- --scope=desktop
 
 ## 当前交付状态
 
-- Windows 由本仓的 `v` 开头标签触发发布，提供安装版和免安装版。
+- Windows 由本仓的 `v` 开头标签触发发布，提供安装版和免安装版。 [Windows v0.3.1 下载](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases/tag/v0.3.1)
 - 原生 Android 的构建、Room 迁移检查和 `android-v` 标签由独立 Android 仓库维护。[Android 0.5.1 正式下载](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases/tag/android-v0.5.1)
 
 ## 安全与数据

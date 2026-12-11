@@ -1,6 +1,14 @@
 # 当前 Agent 交接入口
 
-> **2026-09-13 应用内书籍目录路线 R3 已由 WorkBuddy 在真机独立验收 PASS（最新，优先于下文与 2026-09-09 结论）：**
+## 2026-12-11 分仓与正式发布
+
+- 原生 Android 由 [独立 Android 仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android) 的 `main` 维护。华为和 Redmi 共用 `com.creationreadingassistant` 通用正式包。 [Android 0.5.1](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases/tag/android-v0.5.1)
+- 桌面在 `codex/desktop-settings-20260927` 维护。Windows 安装版与免安装版均已上线。 [Windows v0.3.1](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases/tag/v0.3.1)
+- 正式包认领、签名和覆盖升级条件见 [GitHub 发布流程](../GITHUB_RELEASE_PROCESS.md)。真机隔离装机与安装失败处置以 [独立 Android 仓库工作约定](https://github.com/luoshuizhiwei/creation-reading-assistant-android/blob/main/AGENTS.md) 为入口。历史隔离包验收仅对应其测试包名。
+
+## 拆仓前的 Android 验收记录
+
+> **2026-09-13 应用内书籍目录路线 R3 已由 WorkBuddy 在真机独立验收 PASS：**
 > 路线文档 [`docs/plans/2026-09-12-android-library-folder-smart-recognition-roadmap.md`](plans/2026-09-12-android-library-folder-smart-recognition-roadmap.md)。
 > 第 1–2 组（目录授权 / App 内浏览 / 智能识别最小闭环）已由 WorkBuddy 接线完成（报告
 > [`reports/workbuddy-r4-library-folder.md`](plans/android-parallel-delivery-2026-09-09/reports/workbuddy-r4-library-folder.md)）；
