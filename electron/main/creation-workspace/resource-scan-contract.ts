@@ -114,6 +114,15 @@ async function run(): Promise<number> {
       assert.equal(result.scannedFileCount >= 1, true);
     });
 
+    await scenario("通过工作区别名访问普通附件：无越界误报", async () => {
+      const { workspaceDir } = await seedWorkspace(parent);
+      const workspaceAlias = path.join(parent, "workspace-alias");
+      await symlink(workspaceDir, workspaceAlias, "junction");
+      const result = await scanResourceConsistencyCore({ workspaceDirectory: workspaceAlias });
+      assert.deepEqual(result.issues, []);
+      assert.equal(result.scannedRecordCount, 1);
+    });
+
     await scenario("全局卡片资产参与物理文件一致性扫描", async () => {
       const { workspaceDir, cardId } = await seedWorkspace(parent);
       const content = Buffer.from("全局卡片封面-20260911", "utf8");

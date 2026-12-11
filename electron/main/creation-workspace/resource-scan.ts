@@ -211,6 +211,7 @@ export async function scanResourceConsistencyCore(options: ScanResourceOptions):
   }
 
   // 3) 逐记录核对文件存在性 / 大小 / 哈希 / 越界。
+  const realWorkspace = records.length ? await realpath(workspaceDirectory) : workspaceDirectory;
   const referencedFiles = new Set<string>();
   // 记录侧已报过 symlink 问题的路径，文件树侧不再重复报告。
   const reportedSymlinkPaths = new Set<string>();
@@ -242,7 +243,7 @@ export async function scanResourceConsistencyCore(options: ScanResourceOptions):
     // junction / reparse point 真实路径越界检测。
     try {
       const real = await realpath(filePath);
-      const rel = path.relative(workspaceDirectory, real);
+      const rel = path.relative(realWorkspace, real);
       if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
         issues.push({ type: "symlink-escape", resourceId: rec.id, relativePath: rec.relativePath, message: "资源文件真实路径越界工作区。" });
         reportedSymlinkPaths.add(rec.relativePath);
