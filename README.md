@@ -2,7 +2,7 @@
 
 创作阅读助手是一套本地优先的创作与阅读应用。仓库包含 Electron 桌面创作工作台和独立原生 Android 阅读端；两条产品线源码隔离，不共享运行时代码。
 
-> 当前恢复项目执行范围（2026-10-30）：只推进原生Android稳定阅读与轻量取材；桌面资产保留但不在当前开发/构建/验收范围。接手先读[当前交接](docs/handoff/current.md)与[接手说明](docs/handoff/next-codex.md)。
+> **2026-12-11 分仓** · 桌面现行源码在 [桌面开发分支](https://github.com/luoshuizhiwei/creation-reading-assistant/tree/codex/desktop-settings-20260927)，原生 Android 源码及 CI 已迁至 [独立 Android 仓库](https://github.com/luoshuizhiwei/creation-reading-assistant-android)。两端安装包见 [公开下载](https://github.com/luoshuizhiwei/creation-reading-assistant-releases/releases)。本分支保留拆仓前的代码及历史文档。
 
 ## 产品线
 
