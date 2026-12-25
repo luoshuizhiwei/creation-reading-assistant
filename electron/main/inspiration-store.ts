@@ -90,7 +90,7 @@ export function normalizeInspirationSource(value: unknown): InspirationSourceSna
     scrollTop: typeof value.scrollTop === "number" ? Math.max(0, value.scrollTop) : undefined,
     createdFrom:
       value.createdFrom === "reader-selection" || value.createdFrom === "reader-note" || value.createdFrom === "manual" ? value.createdFrom : undefined,
-    ...(isRecord(value.locator) ? { locator: value.locator as InspirationSourceSnapshot["locator"] } : {}),
+    ...(isRecord(value.locator) ? { locator: value.locator as unknown as InspirationSourceSnapshot["locator"] } : {}),
     ...(optionalString(value.locatorJson) ? { locatorJson: optionalString(value.locatorJson) } : {}),
     createdAt
   };
