@@ -228,11 +228,10 @@ export async function buildSyncPullResponse(): Promise<SyncPullResponse> {
 
 export function mergeByUpdatedAt<T extends { updatedAt: string; revision: number; deviceId: string; deletedAt?: string }>(current: T | undefined, incoming: T): T {
   if (!current) return incoming;
-  const currentTime = syncTimestamp(current.updatedAt);
-  const incomingTime = syncTimestamp(incoming.updatedAt);
-  if (incomingTime > currentTime) return incoming;
-  if (incomingTime === currentTime && incoming.revision > current.revision) return incoming;
-  return current;
+  // 对齐 Android SyncMergePolicy.shouldAcceptRemote：先比 revision，相等再按 updatedAt 裁决，避免两端长期分叉。
+  if (incoming.revision > current.revision) return incoming;
+  if (incoming.revision < current.revision) return current;
+  return syncTimestamp(incoming.updatedAt) >= syncTimestamp(current.updatedAt) ? incoming : current;
 }
 
 export function mergeIncomingInspirations(
@@ -629,6 +628,36 @@ export async function requirePairedSyncDevice(request: IncomingMessage, response
   return false;
 }
 
+const FP1_CHUNK_BYTES = 256 * 1024;
+const FP1_PATTERN = /^fp1\|(\d+)\|([0-9a-f]{32})\|([0-9a-f]{32})$/i;
+
+function digestHex(algorithm: "sha256" | "md5", data: Buffer): string {
+  return crypto.createHash(algorithm).update(data).digest("hex");
+}
+
+function matchesUploadedContentHash(fileBuffer: Buffer, expectedRaw?: string): boolean {
+  const expected = expectedRaw?.trim();
+  if (!expected) return true;
+  if (/^[0-9a-f]{64}$/i.test(expected)) {
+    return digestHex("sha256", fileBuffer) === expected.toLowerCase();
+  }
+  if (/^[0-9a-f]{32}$/i.test(expected)) {
+    return digestHex("md5", fileBuffer) === expected.toLowerCase();
+  }
+  const fp1 = FP1_PATTERN.exec(expected);
+  if (fp1) {
+    const expectedSize = Number(fp1[1]);
+    if (!Number.isSafeInteger(expectedSize) || expectedSize !== fileBuffer.length || fileBuffer.length < FP1_CHUNK_BYTES) {
+      return false;
+    }
+    const head = digestHex("md5", fileBuffer.subarray(0, FP1_CHUNK_BYTES));
+    const tail = digestHex("md5", fileBuffer.subarray(fileBuffer.length - FP1_CHUNK_BYTES));
+    return head === fp1[2].toLowerCase() && tail === fp1[3].toLowerCase();
+  }
+  // 其他未知形态不阻断上传，保持向后兼容。
+  return true;
+}
+
 export async function writeUploadedBookFile(book: LibraryBook, request: IncomingMessage): Promise<LibraryBook> {
   const rawOriginalFileName = requestHeaderString(request, "X-Original-File-Name");
   const originalFileName = rawOriginalFileName ? decodeURIComponent(rawOriginalFileName) : book.originalFileName ?? `${book.id}.${book.format}`;
@@ -636,10 +665,11 @@ export async function writeUploadedBookFile(book: LibraryBook, request: Incoming
   const targetPath = managedSyncBookPath(book.id, format);
   await ensureDir(appLibraryFilesRoot());
   const fileBuffer = await readRequestBuffer(request);
-  const hash = crypto.createHash("sha256").update(fileBuffer).digest("hex");
-  if (book.contentHash && book.contentHash.toLowerCase() !== hash) {
+  if (!matchesUploadedContentHash(fileBuffer, book.contentHash)) {
     throw new Error("上传正文校验失败：文件哈希与书籍元数据不一致。");
   }
+  // 保留 Android 传来的 MD5/fp1 口径，避免覆写其本地去重基线；缺失时再补 SHA-256。
+  const nextContentHash = book.contentHash?.trim() ? book.contentHash : digestHex("sha256", fileBuffer);
   const temporaryPath = `${targetPath}.${crypto.randomUUID()}.tmp`;
   try {
     await writeFile(temporaryPath, fileBuffer, { flag: "wx" });
@@ -655,7 +685,7 @@ export async function writeUploadedBookFile(book: LibraryBook, request: Incoming
     originalPath: book.originalPath ?? originalFileName,
     format,
     size: fileBuffer.length,
-    contentHash: hash,
+    contentHash: nextContentHash,
     updatedAt: now(),
     revision: book.revision + 1,
     deviceId: currentDeviceId()
