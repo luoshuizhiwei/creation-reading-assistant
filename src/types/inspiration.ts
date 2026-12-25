@@ -30,6 +30,8 @@ export interface InspirationSourceSnapshot {
   createdFrom?: "reader-selection" | "reader-note" | "manual";
   /** 可跨阅读内核恢复的精确位置；旧位置字段继续保留。 */
   locator?: ReaderLocatorV2;
+  /** Android 端同步透传的定位 JSON 字符串。 */
+  locatorJson?: string;
   createdAt: ISODateString;
 }
 
@@ -52,6 +54,10 @@ export interface InspirationItem {
   platformTags: string[];
   /** 灵感所属分类（与书籍分类共用同一套分类体系） */
   categoryIds?: string[];
+  /** Android R5 透传字段：采用记录、摘录与合并目标。 */
+  adoptions?: unknown[];
+  excerpts?: unknown[];
+  mergedInto?: string | null;
   source?: InspirationSourceSnapshot;
   sourceBookId?: ID;
   sourceLocation?: InspirationSourceLocation;

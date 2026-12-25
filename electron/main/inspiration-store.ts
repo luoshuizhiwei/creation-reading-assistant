@@ -36,13 +36,27 @@ import {
 } from "./storage";
 
 export function normalizeInspirationType(value: unknown): InspirationType {
-  return value === "plot" || value === "character" || value === "world" || value === "scene" || value === "line" || value === "trope" || value === "note"
+  return value === "plot" ||
+    value === "character" ||
+    value === "world" ||
+    value === "scene" ||
+    value === "line" ||
+    value === "trope" ||
+    value === "conflict" ||
+    value === "note"
     ? value
     : "note";
 }
 
 export function normalizeInspirationStatus(value: unknown): InspirationStatus {
-  return value === "inbox" || value === "usable" || value === "polished" || value === "used" || value === "archived" ? value : "inbox";
+  return value === "inbox" ||
+    value === "reviewing" ||
+    value === "usable" ||
+    value === "polished" ||
+    value === "used" ||
+    value === "archived"
+    ? value
+    : "inbox";
 }
 
 export function normalizeSourceLocation(value: unknown): InspirationSourceLocation | undefined {
@@ -76,6 +90,8 @@ export function normalizeInspirationSource(value: unknown): InspirationSourceSna
     scrollTop: typeof value.scrollTop === "number" ? Math.max(0, value.scrollTop) : undefined,
     createdFrom:
       value.createdFrom === "reader-selection" || value.createdFrom === "reader-note" || value.createdFrom === "manual" ? value.createdFrom : undefined,
+    ...(isRecord(value.locator) ? { locator: value.locator as unknown as InspirationSourceSnapshot["locator"] } : {}),
+    ...(optionalString(value.locatorJson) ? { locatorJson: optionalString(value.locatorJson) } : {}),
     createdAt
   };
 }
@@ -117,6 +133,10 @@ export function normalizeInspirationItem(value: unknown): InspirationItem | unde
       status: normalizeInspirationStatus(value.status),
       tags: normalizeTags(value.tags),
       platformTags: normalizeTags(value.platformTags),
+      ...(Array.isArray(value.categoryIds) ? { categoryIds: normalizeTags(value.categoryIds) } : {}),
+      ...(Array.isArray(value.adoptions) ? { adoptions: value.adoptions } : {}),
+      ...(Array.isArray(value.excerpts) ? { excerpts: value.excerpts } : {}),
+      ...(value.mergedInto === null || typeof value.mergedInto === "string" ? { mergedInto: value.mergedInto } : {}),
       source: normalizeInspirationSource(value.source),
       sourceBookId: optionalString(value.sourceBookId),
       sourceLocation: normalizeSourceLocation(value.sourceLocation),

@@ -229,6 +229,11 @@ export async function saveProgress(input: SaveProgressInput): Promise<ReadingPro
   const current = list.find((item) => item.bookId === input.bookId);
   const location = normalizeLocation(input.location, book.format) ?? defaultLocation(book.format);
   const timestamp = now();
+  const stickyState = current?.completionState === "completed" || current?.completionState === "unread" ? current.completionState : undefined;
+  const completionState: ReadingProgress["completionState"] =
+    stickyState ?? (location.progressPercent >= 0.995 ? "completed" : "reading");
+  const completedAt =
+    completionState === "completed" ? (stickyState === "completed" ? current?.completedAt : current?.completedAt ?? timestamp) : undefined;
   const next: ReadingProgress = {
     bookId: book.id,
     filePath: book.filePath,
@@ -239,8 +244,8 @@ export async function saveProgress(input: SaveProgressInput): Promise<ReadingPro
     lastReadAt: timestamp,
     totalReadingTimeMs: current?.totalReadingTimeMs ?? 0,
     lastSessionId: current?.lastSessionId,
-    completionState: location.progressPercent >= 0.995 ? "completed" : "reading",
-    completedAt: location.progressPercent >= 0.995 ? current?.completedAt ?? timestamp : undefined,
+    completionState,
+    completedAt,
     updatedAt: timestamp
   };
   await writeProgressList([next, ...list.filter((item) => item.bookId !== input.bookId)]);
